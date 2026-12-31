@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { BASE_URL } from '../api/config'
+import { BASE_URL, readJson } from '../api/config'
 import LoadingSpinner from '../components/LoadingSpinner'
 import StatusBadge from '../components/StatusBadge'
 import PriorityBadge from '../components/PriorityBadge'
@@ -32,14 +32,15 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
         if (!notesRes.ok) throw new Error('Failed to fetch notes.')
         if (!logsRes.ok) throw new Error('Failed to fetch activity logs.')
 
-        const ticketData = await ticketRes.json()
-        const notesData = await notesRes.json()
-        const logsData = await logsRes.json()
+        const ticketData = await readJson(ticketRes)
+        const notesData = await readJson(notesRes)
+        const logsData = await readJson(logsRes)
 
         setTicket(ticketData)
-        setNotes(notesData)
+        setNotes(Array.isArray(notesData) ? notesData : [])
 
-        const filtered = logsData.filter(
+        const logsList = Array.isArray(logsData) ? logsData : []
+        const filtered = logsList.filter(
           (log) => Number(log.ticket_id) === Number(selectedTicketId)
         )
         setLogs(filtered)
@@ -50,15 +51,19 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
       }
     }
 
-    if (selectedTicketId) fetchAll()
+    if (selectedTicketId) {
+      fetchAll()
+    } else {
+      setLoading(false)
+    }
   }, [selectedTicketId])
 
   async function fetchNotes() {
     try {
       const response = await fetch(BASE_URL + '/ticket-notes/' + selectedTicketId)
       if (!response.ok) throw new Error('Failed to fetch notes.')
-      const data = await response.json()
-      setNotes(data)
+      const data = await readJson(response)
+      setNotes(Array.isArray(data) ? data : [])
     } catch (err) {
       setNoteError('Failed to refresh notes.')
     }
@@ -66,6 +71,11 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
 
   async function handleAddNote(e) {
     e.preventDefault()
+    if (!noteText.trim() || !addedBy.trim()) {
+      setNoteError('Note and added by are required.')
+      return
+    }
+
     setSubmitting(true)
     setNoteError('')
     setNoteSuccess('')
@@ -81,7 +91,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
         }),
       })
 
-      const data = await response.json()
+      const data = await readJson(response)
 
       if (!response.ok) {
         setNoteError(data.error || 'Failed to add note.')
@@ -100,7 +110,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
   }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-4xl mx-auto">
       {/* Back Button */}
       <button
         onClick={() => setCurrentView('tickets')}
@@ -119,7 +129,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
         <>
           {/* SECTION 1 — Ticket Information */}
           <div className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
-            <div className="flex justify-between items-start mb-4">
+            <div className="flex flex-wrap justify-between items-start gap-2 mb-4">
               <div>
                 <h1 className="text-xl font-bold text-slate-800">{ticket.title}</h1>
                 <p className="text-sm text-slate-400 mt-1">Ticket #{ticket.id}</p>

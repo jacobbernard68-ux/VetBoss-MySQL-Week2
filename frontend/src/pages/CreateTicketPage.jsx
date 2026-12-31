@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { BASE_URL } from '../api/config'
+import { BASE_URL, readJson } from '../api/config'
 import LoadingSpinner from '../components/LoadingSpinner'
 
 export default function CreateTicketPage({ currentUser, setCurrentView }) {
@@ -20,8 +20,8 @@ export default function CreateTicketPage({ currentUser, setCurrentView }) {
       try {
         const response = await fetch(BASE_URL + '/departments')
         if (!response.ok) throw new Error('Failed to fetch departments.')
-        const data = await response.json()
-        setDepartments(data)
+        const data = await readJson(response)
+        setDepartments(Array.isArray(data) ? data : [])
       } catch (err) {
         setError(err.message || 'Failed to load departments.')
       } finally {
@@ -57,7 +57,7 @@ export default function CreateTicketPage({ currentUser, setCurrentView }) {
         }),
       })
 
-      const data = await response.json()
+      const data = await readJson(response)
 
       if (!response.ok) {
         setError(data.error || 'Failed to submit ticket.')
@@ -87,7 +87,7 @@ export default function CreateTicketPage({ currentUser, setCurrentView }) {
     'w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500 mt-1'
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-2xl mx-auto">
       <h1 className="text-2xl font-bold text-slate-800">Submit a Support Ticket</h1>
       <span className="text-xs text-slate-400 italic mt-1 block">
         🗄️ Ticket will be saved to MySQL
@@ -99,7 +99,7 @@ export default function CreateTicketPage({ currentUser, setCurrentView }) {
             ✅ Ticket submitted successfully!
           </p>
           <p className="text-slate-500 mt-1">Ticket ID: #{newTicketId}</p>
-          <div className="flex gap-3 mt-6">
+          <div className="flex flex-wrap gap-3 mt-6">
             <button
               onClick={handleSubmitAnother}
               className="border border-gray-300 px-4 py-2 rounded hover:bg-gray-50 text-sm"

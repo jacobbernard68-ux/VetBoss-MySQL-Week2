@@ -1,6 +1,6 @@
-# ERA Tech Solutions — Help Desk Frontend
+# VetBoss Helpdesk — Frontend
 
-Frontend for the ERA Academy Week 2 backend course.
+Frontend for the VetBoss Academy Week 2 backend course.
 Built with React + Vite + Tailwind CSS.
 
 ## Prerequisites
@@ -9,7 +9,7 @@ Built with React + Vite + Tailwind CSS.
 
 ## Setup
 1. git clone [repo-url]
-2. cd ERA-HelpDesk-Week2/frontend
+2. cd VetBoss-MySQL-Week2/frontend
 3. npm install
 4. cp .env.example .env
 5. Confirm .env contains: VITE_API_URL=http://localhost:3000

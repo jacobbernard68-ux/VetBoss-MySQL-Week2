@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { BASE_URL } from '../api/config'
+import { BASE_URL, readJson } from '../api/config'
 import LoadingSpinner from '../components/LoadingSpinner'
 import StatusBadge from '../components/StatusBadge'
 import PriorityBadge from '../components/PriorityBadge'
@@ -17,8 +17,8 @@ export default function TicketsPage({ currentUser, setCurrentView, setSelectedTi
       try {
         const response = await fetch(BASE_URL + '/tickets')
         if (!response.ok) throw new Error('Failed to fetch tickets.')
-        const data = await response.json()
-        setTickets(data)
+        const data = await readJson(response)
+        setTickets(Array.isArray(data) ? data : [])
       } catch (err) {
         setError(err.message || 'Failed to load tickets.')
       } finally {
@@ -51,9 +51,9 @@ export default function TicketsPage({ currentUser, setCurrentView, setSelectedTi
   }
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-6xl mx-auto">
       {/* Header */}
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-wrap justify-between items-center gap-2 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">All Support Tickets</h1>
           <span className="text-xs text-slate-400 italic block mt-1">
@@ -85,7 +85,7 @@ export default function TicketsPage({ currentUser, setCurrentView, setSelectedTi
       ) : error ? (
         <p className="text-red-600 text-sm">{error}</p>
       ) : (
-        <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+        <div className="bg-white border border-gray-200 rounded-lg overflow-x-auto">
           <table className="w-full">
             <thead className="bg-gray-50">
               <tr>

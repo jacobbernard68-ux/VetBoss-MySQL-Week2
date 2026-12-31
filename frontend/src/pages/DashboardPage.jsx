@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { BASE_URL } from '../api/config'
+import { BASE_URL, readJson } from '../api/config'
 import LoadingSpinner from '../components/LoadingSpinner'
 import StatusBadge from '../components/StatusBadge'
 
@@ -22,11 +22,11 @@ export default function DashboardPage({ currentUser, setCurrentView }) {
         if (!ticketsRes.ok) throw new Error('Failed to fetch tickets.')
         if (!logsRes.ok) throw new Error('Failed to fetch activity logs.')
 
-        const ticketsData = await ticketsRes.json()
-        const logsData = await logsRes.json()
+        const ticketsData = await readJson(ticketsRes)
+        const logsData = await readJson(logsRes)
 
-        setTickets(ticketsData)
-        setLogs(logsData)
+        setTickets(Array.isArray(ticketsData) ? ticketsData : [])
+        setLogs(Array.isArray(logsData) ? logsData : [])
       } catch (err) {
         setError(err.message || 'Failed to load dashboard data.')
       } finally {
@@ -47,7 +47,7 @@ export default function DashboardPage({ currentUser, setCurrentView }) {
     .slice(0, 5)
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-6xl mx-auto">
       {/* Welcome Card */}
       <div className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
         <h1 className="text-2xl font-bold text-slate-800">
@@ -65,9 +65,9 @@ export default function DashboardPage({ currentUser, setCurrentView }) {
           </span>
         </div>
         <p className="text-slate-500 text-sm mt-1">
-          You are logged into the ERA Tech Solutions Help Desk.
+          You are logged into the VetBoss Helpdesk.
         </p>
-        <div className="flex gap-3 mt-4">
+        <div className="flex flex-wrap gap-3 mt-4">
           <button
             onClick={() => setCurrentView('create-ticket')}
             className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm"

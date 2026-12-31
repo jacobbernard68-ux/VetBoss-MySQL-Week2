@@ -5,14 +5,14 @@ export default function Navbar({ currentUser, setCurrentView, setCurrentUser }) 
   }
 
   return (
-    <nav className="sticky top-0 z-50 bg-slate-900 h-16 flex items-center px-6 w-full">
+    <nav className="sticky top-0 z-50 bg-slate-900 min-h-16 flex flex-wrap items-center gap-2 px-4 py-2 sm:px-6 w-full">
       <div className="flex items-center gap-3">
-        <span className="text-white font-bold text-lg">ERA Tech Solutions</span>
+        <span className="text-white font-bold text-lg">VetBoss</span>
         <span className="text-slate-500">|</span>
         <span className="text-slate-400 text-sm">Help Desk</span>
       </div>
 
-      <div className="flex items-center gap-4 ml-auto">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-4 ml-auto">
         {currentUser && (
           <span className="text-white text-sm">
             {currentUser.first_name} {currentUser.last_name}

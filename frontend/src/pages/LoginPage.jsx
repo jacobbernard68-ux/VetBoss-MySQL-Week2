@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BASE_URL } from '../api/config'
+import { BASE_URL, readJson } from '../api/config'
 
 export default function LoginPage({ setCurrentView, setCurrentUser }) {
   const [email, setEmail] = useState('')
@@ -19,7 +19,7 @@ export default function LoginPage({ setCurrentView, setCurrentUser }) {
         body: JSON.stringify({ email, password }),
       })
 
-      const data = await response.json()
+      const data = await readJson(response)
 
       if (!response.ok) {
         setError(data.error || 'Login failed. Please try again.')
@@ -30,7 +30,7 @@ export default function LoginPage({ setCurrentView, setCurrentUser }) {
         first_name: data.first_name,
         last_name: data.last_name,
         role: data.role,
-        id: 1,
+        id: data.user_id || 1,
       })
       setCurrentView('dashboard')
     } catch (err) {
@@ -41,11 +41,11 @@ export default function LoginPage({ setCurrentView, setCurrentUser }) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center">
+    <div className="min-h-screen bg-slate-100 flex items-center justify-center px-4">
       <div className="bg-white rounded-lg border border-gray-200 p-8 w-full max-w-sm shadow-sm">
         <p className="text-4xl text-center">🖥️</p>
         <h1 className="text-xl font-bold text-slate-800 text-center mt-2">
-          ERA Tech Solutions
+          VetBoss
         </h1>
         <p className="text-sm text-slate-500 text-center mb-6">Help Desk Portal</p>
 
