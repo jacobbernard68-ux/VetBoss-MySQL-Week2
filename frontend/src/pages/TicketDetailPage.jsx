@@ -22,17 +22,30 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
       setLoading(true)
       setError('')
       try {
-        const [ticketRes, notesRes, logsRes] = await Promise.all([
-          fetch(BASE_URL + '/tickets/' + selectedTicketId),
-          fetch(BASE_URL + '/ticket-notes/' + selectedTicketId),
+        const ticketRes = await fetch(
+          BASE_URL + '/tickets/' + selectedTicketId + '/details'
+        )
+
+        if (ticketRes.status === 404) {
+          setTicket(null)
+          setNotes([])
+          setLogs([])
+          setError('Ticket not found.')
+          return
+        }
+        if (!ticketRes.ok) throw new Error('Failed to fetch ticket.')
+
+        const ticketData = await readJson(ticketRes)
+        const ticketId = ticketData.ticket_id
+
+        const [notesRes, logsRes] = await Promise.all([
+          fetch(BASE_URL + '/ticket-notes/' + ticketId),
           fetch(BASE_URL + '/activity-logs'),
         ])
 
-        if (!ticketRes.ok) throw new Error('Failed to fetch ticket.')
         if (!notesRes.ok) throw new Error('Failed to fetch notes.')
         if (!logsRes.ok) throw new Error('Failed to fetch activity logs.')
 
-        const ticketData = await readJson(ticketRes)
         const notesData = await readJson(notesRes)
         const logsData = await readJson(logsRes)
 
@@ -41,7 +54,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
 
         const logsList = Array.isArray(logsData) ? logsData : []
         const filtered = logsList.filter(
-          (log) => Number(log.ticket_id) === Number(selectedTicketId)
+          (log) => Number(log.ticket_id) === Number(ticketId)
         )
         setLogs(filtered)
       } catch (err) {
@@ -60,7 +73,8 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
 
   async function fetchNotes() {
     try {
-      const response = await fetch(BASE_URL + '/ticket-notes/' + selectedTicketId)
+      const ticketId = ticket?.ticket_id || selectedTicketId
+      const response = await fetch(BASE_URL + '/ticket-notes/' + ticketId)
       if (!response.ok) throw new Error('Failed to fetch notes.')
       const data = await readJson(response)
       setNotes(Array.isArray(data) ? data : [])
@@ -85,7 +99,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ticket_id: selectedTicketId,
+          ticket_id: ticket?.ticket_id || selectedTicketId,
           note: noteText,
           added_by: addedBy,
         }),
@@ -124,7 +138,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
       ) : error ? (
         <p className="text-red-600 text-sm">{error}</p>
       ) : !ticket ? (
-        <p className="text-slate-400 text-sm">Ticket not found.</p>
+        <p className="text-red-600 text-sm">Ticket not found.</p>
       ) : (
         <>
           {/* SECTION 1 — Ticket Information */}
@@ -132,7 +146,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
             <div className="flex flex-wrap justify-between items-start gap-2 mb-4">
               <div>
                 <h1 className="text-xl font-bold text-slate-800">{ticket.title}</h1>
-                <p className="text-sm text-slate-400 mt-1">Ticket #{ticket.id}</p>
+                <p className="text-sm text-slate-400 mt-1">Ticket #{ticket.ticket_id}</p>
               </div>
               <div className="flex gap-2">
                 <StatusBadge status={ticket.status} />
@@ -158,7 +172,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
                   Department
                 </p>
                 <p className="text-sm text-slate-700 font-medium mt-1">
-                  {ticket.department_id}
+                  {ticket.department || 'No department'}
                 </p>
               </div>
               <div>
@@ -166,7 +180,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
                   Submitted By
                 </p>
                 <p className="text-sm text-slate-700 font-medium mt-1">
-                  User #{ticket.submitted_by}
+                  {ticket.submitted_by || 'Unknown'}
                 </p>
               </div>
               <div>
@@ -174,7 +188,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
                   Assigned To
                 </p>
                 <p className="text-sm text-slate-700 font-medium mt-1">
-                  {ticket.assigned_to ? 'User #' + ticket.assigned_to : 'Unassigned'}
+                  {ticket.assigned_to || 'Unassigned'}
                 </p>
               </div>
               <div>

@@ -15,7 +15,7 @@ export default function TicketsPage({ currentUser, setCurrentView, setSelectedTi
       setLoading(true)
       setError('')
       try {
-        const response = await fetch(BASE_URL + '/tickets')
+        const response = await fetch(BASE_URL + '/tickets/details')
         if (!response.ok) throw new Error('Failed to fetch tickets.')
         const data = await readJson(response)
         setTickets(Array.isArray(data) ? data : [])
@@ -111,11 +111,11 @@ export default function TicketsPage({ currentUser, setCurrentView, setSelectedTi
               ) : (
                 filteredTickets.map((ticket) => (
                   <tr
-                    key={ticket.id}
+                    key={ticket.ticket_id}
                     className="border-b border-gray-100 hover:bg-gray-50"
                   >
                     <td className="px-4 py-3 text-sm text-slate-600 font-mono">
-                      {ticket.id}
+                      {ticket.ticket_id}
                     </td>
                     <td className="px-4 py-3 text-sm font-medium text-slate-800">
                       {truncateTitle(ticket.title)}
@@ -127,14 +127,14 @@ export default function TicketsPage({ currentUser, setCurrentView, setSelectedTi
                       <StatusBadge status={ticket.status} />
                     </td>
                     <td className="px-4 py-3 text-sm text-slate-500">
-                      {ticket.department_id}
+                      {ticket.department || 'No department'}
                     </td>
                     <td className="px-4 py-3 text-sm text-slate-500">
                       {new Date(ticket.created_at).toLocaleDateString()}
                     </td>
                     <td className="px-4 py-3">
                       <button
-                        onClick={() => handleViewDetails(ticket.id)}
+                        onClick={() => handleViewDetails(ticket.ticket_id)}
                         className="text-blue-600 text-sm hover:underline cursor-pointer"
                       >
                         View Details

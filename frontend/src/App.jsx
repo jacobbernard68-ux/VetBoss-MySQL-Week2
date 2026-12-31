@@ -55,6 +55,7 @@ export default function App() {
         <CreateTicketPage
           currentUser={currentUser}
           setCurrentView={setCurrentView}
+          setSelectedTicketId={setSelectedTicketId}
         />
       )}
     </div>

@@ -9,8 +9,20 @@ export default function LoginPage({ setCurrentView, setCurrentUser }) {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    setLoading(true)
     setError('')
+
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters long')
+      return
+    }
+
+    const specialChar = /[!@#$%]/
+    if (!specialChar.test(password)) {
+      setError('Password must include at least one special character: ! @ # $ %')
+      return
+    }
+
+    setLoading(true)
 
     try {
       const response = await fetch(BASE_URL + '/login', {

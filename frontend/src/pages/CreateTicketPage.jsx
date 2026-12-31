@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { BASE_URL, readJson } from '../api/config'
 import LoadingSpinner from '../components/LoadingSpinner'
 
-export default function CreateTicketPage({ currentUser, setCurrentView }) {
+export default function CreateTicketPage({ currentUser, setCurrentView, setSelectedTicketId }) {
   const [departments, setDepartments] = useState([])
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -107,8 +107,17 @@ export default function CreateTicketPage({ currentUser, setCurrentView }) {
               Submit Another Ticket
             </button>
             <button
-              onClick={() => setCurrentView('tickets')}
+              onClick={() => {
+                setSelectedTicketId(newTicketId)
+                setCurrentView('ticket-detail')
+              }}
               className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm"
+            >
+              View Ticket
+            </button>
+            <button
+              onClick={() => setCurrentView('tickets')}
+              className="border border-gray-300 px-4 py-2 rounded hover:bg-gray-50 text-sm"
             >
               View All Tickets
             </button>
