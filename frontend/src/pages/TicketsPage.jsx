@@ -86,7 +86,7 @@ export default function TicketsPage({ currentUser, setCurrentView, setSelectedTi
         <p className="text-red-600 text-sm">{error}</p>
       ) : (
         <div className="bg-white border border-gray-200 rounded-lg overflow-x-auto">
-          <table className="w-full">
+          <table className="w-full min-w-[40rem]">
             <thead className="bg-gray-50">
               <tr>
                 {['ID', 'Title', 'Priority', 'Status', 'Department', 'Created', 'Action'].map(
