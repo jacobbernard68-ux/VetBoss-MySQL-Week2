@@ -1,8 +1,20 @@
 import { useState, useEffect } from 'react'
-import { BASE_URL } from '../api/config'
+import { BASE_URL, readJson } from '../api/config'
 import LoadingSpinner from '../components/LoadingSpinner'
 import StatusBadge from '../components/StatusBadge'
 import PriorityBadge from '../components/PriorityBadge'
+
+function formatAction(action) {
+  if (!action) return ''
+  const text = String(action).replace(/_/g, ' ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+function formatDateTime(value) {
+  const date = new Date(value)
+  if (!value || Number.isNaN(date.getTime())) return '—'
+  return date.toLocaleString()
+}
 
 export default function TicketDetailPage({ selectedTicketId, currentUser, setCurrentView }) {
   const [ticket, setTicket] = useState(null)
@@ -10,55 +22,106 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
   const [logs, setLogs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [notesError, setNotesError] = useState('')
+  const [logsError, setLogsError] = useState('')
 
   const [noteText, setNoteText] = useState('')
-  const [addedBy, setAddedBy] = useState(currentUser?.first_name || '')
+  const loggedInName = currentUser
+    ? `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim()
+    : ''
+  const [addedBy, setAddedBy] = useState(loggedInName)
   const [submitting, setSubmitting] = useState(false)
   const [noteError, setNoteError] = useState('')
   const [noteSuccess, setNoteSuccess] = useState('')
 
   useEffect(() => {
+    let ignore = false
+
     async function fetchAll() {
       setLoading(true)
       setError('')
+      setNotesError('')
+      setLogsError('')
       try {
-        const [ticketRes, notesRes, logsRes] = await Promise.all([
-          fetch(BASE_URL + '/tickets/' + selectedTicketId),
-          fetch(BASE_URL + '/ticket-notes/' + selectedTicketId),
-          fetch(BASE_URL + '/activity-logs'),
-        ])
-
-        if (!ticketRes.ok) throw new Error('Failed to fetch ticket.')
-        if (!notesRes.ok) throw new Error('Failed to fetch notes.')
-        if (!logsRes.ok) throw new Error('Failed to fetch activity logs.')
-
-        const ticketData = await ticketRes.json()
-        const notesData = await notesRes.json()
-        const logsData = await logsRes.json()
-
-        setTicket(ticketData)
-        setNotes(notesData)
-
-        const filtered = logsData.filter(
-          (log) => Number(log.ticket_id) === Number(selectedTicketId)
+        const ticketRes = await fetch(
+          BASE_URL + '/tickets/' + selectedTicketId + '/details'
         )
-        setLogs(filtered)
+
+        if (ticketRes.status === 404) {
+          if (!ignore) {
+            setTicket(null)
+            setNotes([])
+            setLogs([])
+            setError('Ticket not found')
+          }
+          return
+        }
+        if (!ticketRes.ok) throw new Error('Failed to fetch ticket.')
+
+        const ticketData = await readJson(ticketRes)
+        const ticketId = ticketData.ticket_id
+
+        if (!ignore) setTicket(ticketData)
+
+        try {
+          const notesRes = await fetch(BASE_URL + '/ticket-notes/' + ticketId)
+          if (!notesRes.ok) throw new Error('Failed to fetch notes.')
+          const notesData = await readJson(notesRes)
+          if (!ignore) setNotes(Array.isArray(notesData) ? notesData : [])
+        } catch (notesErr) {
+          if (!ignore) {
+            setNotes([])
+            setNotesError('Failed to fetch notes.')
+          }
+        }
+
+        try {
+          const logsRes = await fetch(BASE_URL + '/activity-logs')
+          if (!logsRes.ok) throw new Error('Failed to fetch activity logs.')
+          const logsData = await readJson(logsRes)
+          const logsList = Array.isArray(logsData) ? logsData : []
+          const filtered = logsList.filter(
+            (log) => Number(log.ticket_id) === Number(ticketId)
+          )
+          if (!ignore) setLogs(filtered)
+        } catch (logsErr) {
+          if (!ignore) {
+            setLogs([])
+            setLogsError('Failed to fetch activity logs.')
+          }
+        }
       } catch (err) {
-        setError(err.message || 'Failed to load ticket details.')
+        if (!ignore) setError('Failed to load ticket')
       } finally {
-        setLoading(false)
+        if (!ignore) setLoading(false)
       }
     }
 
-    if (selectedTicketId) fetchAll()
+    if (selectedTicketId) {
+      fetchAll()
+    } else {
+      setLoading(false)
+    }
+
+    return () => {
+      ignore = true
+    }
   }, [selectedTicketId])
+
+  useEffect(() => {
+    if (!noteSuccess) return
+    const timer = setTimeout(() => setNoteSuccess(''), 3000)
+    return () => clearTimeout(timer)
+  }, [noteSuccess])
 
   async function fetchNotes() {
     try {
-      const response = await fetch(BASE_URL + '/ticket-notes/' + selectedTicketId)
+      const ticketId = ticket?.ticket_id || selectedTicketId
+      const response = await fetch(BASE_URL + '/ticket-notes/' + ticketId)
       if (!response.ok) throw new Error('Failed to fetch notes.')
-      const data = await response.json()
-      setNotes(data)
+      const data = await readJson(response)
+      setNotes(Array.isArray(data) ? data : [])
+      setNotesError('')
     } catch (err) {
       setNoteError('Failed to refresh notes.')
     }
@@ -66,6 +129,11 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
 
   async function handleAddNote(e) {
     e.preventDefault()
+    if (!noteText.trim() || !addedBy.trim()) {
+      setNoteError('Note and added by are required.')
+      return
+    }
+
     setSubmitting(true)
     setNoteError('')
     setNoteSuccess('')
@@ -75,13 +143,13 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ticket_id: selectedTicketId,
+          ticket_id: ticket?.ticket_id || selectedTicketId,
           note: noteText,
           added_by: addedBy,
         }),
       })
 
-      const data = await response.json()
+      const data = await readJson(response)
 
       if (!response.ok) {
         setNoteError(data.error || 'Failed to add note.')
@@ -91,18 +159,18 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
       await fetchNotes()
       setNoteText('')
       setNoteSuccess('Note added successfully!')
-      setTimeout(() => setNoteSuccess(''), 3000)
     } catch (err) {
-      setNoteError(err.message || 'Failed to add note.')
+      setNoteError('Failed to add note.')
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-4xl mx-auto">
       {/* Back Button */}
       <button
+        type="button"
         onClick={() => setCurrentView('tickets')}
         className="text-blue-600 hover:underline text-sm cursor-pointer mb-6 block"
       >
@@ -114,15 +182,15 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
       ) : error ? (
         <p className="text-red-600 text-sm">{error}</p>
       ) : !ticket ? (
-        <p className="text-slate-400 text-sm">Ticket not found.</p>
+        <p className="text-red-600 text-sm">Ticket not found</p>
       ) : (
         <>
           {/* SECTION 1 — Ticket Information */}
           <div className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
-            <div className="flex justify-between items-start mb-4">
+            <div className="flex flex-wrap justify-between items-start gap-2 mb-4">
               <div>
                 <h1 className="text-xl font-bold text-slate-800">{ticket.title}</h1>
-                <p className="text-sm text-slate-400 mt-1">Ticket #{ticket.id}</p>
+                <p className="text-sm text-slate-400 mt-1">Ticket #{ticket.ticket_id}</p>
               </div>
               <div className="flex gap-2">
                 <StatusBadge status={ticket.status} />
@@ -148,7 +216,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
                   Department
                 </p>
                 <p className="text-sm text-slate-700 font-medium mt-1">
-                  {ticket.department_id}
+                  {ticket.department || 'No department'}
                 </p>
               </div>
               <div>
@@ -156,7 +224,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
                   Submitted By
                 </p>
                 <p className="text-sm text-slate-700 font-medium mt-1">
-                  User #{ticket.submitted_by}
+                  {ticket.submitted_by || 'Unknown'}
                 </p>
               </div>
               <div>
@@ -164,7 +232,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
                   Assigned To
                 </p>
                 <p className="text-sm text-slate-700 font-medium mt-1">
-                  {ticket.assigned_to ? 'User #' + ticket.assigned_to : 'Unassigned'}
+                  {ticket.assigned_to || 'Unassigned'}
                 </p>
               </div>
               <div>
@@ -172,7 +240,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
                   Created
                 </p>
                 <p className="text-sm text-slate-700 font-medium mt-1">
-                  {new Date(ticket.created_at).toLocaleString()}
+                  {formatDateTime(ticket.created_at)}
                 </p>
               </div>
             </div>
@@ -187,7 +255,9 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
               </span>
             </div>
 
-            {notes.length === 0 ? (
+            {notesError ? (
+              <p className="text-red-600 text-sm py-4">{notesError}</p>
+            ) : notes.length === 0 ? (
               <p className="text-slate-400 text-sm py-4">No notes added yet.</p>
             ) : (
               <div>
@@ -199,7 +269,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
                     <p className="text-sm text-slate-700">{note.note}</p>
                     <p className="text-xs text-slate-400 mt-2">
                       Added by {note.added_by} ·{' '}
-                      {new Date(note.created_at || note.timestamp).toLocaleString()}
+                      {formatDateTime(note.created_at || note.timestamp)}
                     </p>
                   </div>
                 ))}
@@ -210,7 +280,9 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
             <div className="border-t border-gray-100 pt-4 mt-4">
               <p className="text-sm font-medium text-slate-700 mb-2">Add a Note</p>
               <form onSubmit={handleAddNote}>
+                <label htmlFor="note-text" className="sr-only">Note</label>
                 <textarea
+                  id="note-text"
                   rows={3}
                   placeholder="Type your technician note here..."
                   value={noteText}
@@ -218,8 +290,9 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
                   className="w-full border border-gray-300 rounded p-2 text-sm focus:outline-none focus:border-blue-500"
                 />
                 <div className="mt-2">
-                  <label className="text-xs text-slate-500">Added by</label>
+                  <label htmlFor="note-added-by" className="text-xs text-slate-500">Added by</label>
                   <input
+                    id="note-added-by"
                     type="text"
                     value={addedBy}
                     onChange={(e) => setAddedBy(e.target.value)}
@@ -252,7 +325,9 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
               </span>
             </div>
 
-            {logs.length === 0 ? (
+            {logsError ? (
+              <p className="text-red-600 text-sm py-4">{logsError}</p>
+            ) : logs.length === 0 ? (
               <p className="text-slate-400 text-sm py-4">
                 No activity recorded for this ticket.
               </p>
@@ -263,14 +338,14 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
                     key={log._id || index}
                     className="border-b border-gray-100 py-3 last:border-0"
                   >
-                    <p className="text-sm font-medium text-slate-700 capitalize">
-                      {log.action}
+                    <p className="text-sm font-medium text-slate-700">
+                      {formatAction(log.action)}
                     </p>
                     {log.details && (
                       <p className="text-xs text-slate-500 mt-0.5">{log.details}</p>
                     )}
                     <p className="text-xs text-slate-400 mt-0.5">
-                      {new Date(log.timestamp).toLocaleString()}
+                      {formatDateTime(log.timestamp)}
                     </p>
                   </li>
                 ))}

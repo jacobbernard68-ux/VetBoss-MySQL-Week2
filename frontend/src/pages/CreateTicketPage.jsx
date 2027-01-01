@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
-import { BASE_URL } from '../api/config'
+import { BASE_URL, readJson } from '../api/config'
 import LoadingSpinner from '../components/LoadingSpinner'
 
-export default function CreateTicketPage({ currentUser, setCurrentView }) {
+export default function CreateTicketPage({ currentUser, setCurrentView, setSelectedTicketId }) {
   const [departments, setDepartments] = useState([])
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -12,24 +12,32 @@ export default function CreateTicketPage({ currentUser, setCurrentView }) {
   const [fetchingDepts, setFetchingDepts] = useState(true)
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
+  const [deptError, setDeptError] = useState('')
   const [newTicketId, setNewTicketId] = useState(null)
 
   useEffect(() => {
+    let ignore = false
+
     async function fetchDepartments() {
       setFetchingDepts(true)
+      setDeptError('')
       try {
         const response = await fetch(BASE_URL + '/departments')
         if (!response.ok) throw new Error('Failed to fetch departments.')
-        const data = await response.json()
-        setDepartments(data)
+        const data = await readJson(response)
+        if (!ignore) setDepartments(Array.isArray(data) ? data : [])
       } catch (err) {
-        setError(err.message || 'Failed to load departments.')
+        if (!ignore) setDeptError('Failed to fetch departments.')
       } finally {
-        setFetchingDepts(false)
+        if (!ignore) setFetchingDepts(false)
       }
     }
 
     fetchDepartments()
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   async function handleSubmit(e) {
@@ -37,6 +45,11 @@ export default function CreateTicketPage({ currentUser, setCurrentView }) {
 
     if (!title.trim() || !description.trim()) {
       setError('Title and description are required.')
+      return
+    }
+
+    if (!currentUser || !currentUser.id) {
+      setError('Failed to submit ticket.')
       return
     }
 
@@ -52,12 +65,12 @@ export default function CreateTicketPage({ currentUser, setCurrentView }) {
           description: description,
           priority: priority,
           status: 'open',
-          submitted_by: currentUser.id || 1,
+          submitted_by: currentUser.id,
           department_id: parseInt(departmentId),
         }),
       })
 
-      const data = await response.json()
+      const data = await readJson(response)
 
       if (!response.ok) {
         setError(data.error || 'Failed to submit ticket.')
@@ -71,7 +84,7 @@ export default function CreateTicketPage({ currentUser, setCurrentView }) {
       setPriority('medium')
       setDepartmentId('')
     } catch (err) {
-      setError(err.message || 'Failed to submit ticket.')
+      setError('Failed to submit ticket.')
     } finally {
       setLoading(false)
     }
@@ -87,7 +100,7 @@ export default function CreateTicketPage({ currentUser, setCurrentView }) {
     'w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500 mt-1'
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-2xl mx-auto">
       <h1 className="text-2xl font-bold text-slate-800">Submit a Support Ticket</h1>
       <span className="text-xs text-slate-400 italic mt-1 block">
         🗄️ Ticket will be saved to MySQL
@@ -99,16 +112,28 @@ export default function CreateTicketPage({ currentUser, setCurrentView }) {
             ✅ Ticket submitted successfully!
           </p>
           <p className="text-slate-500 mt-1">Ticket ID: #{newTicketId}</p>
-          <div className="flex gap-3 mt-6">
+          <div className="flex flex-wrap gap-3 mt-6">
             <button
+              type="button"
               onClick={handleSubmitAnother}
               className="border border-gray-300 px-4 py-2 rounded hover:bg-gray-50 text-sm"
             >
               Submit Another Ticket
             </button>
             <button
-              onClick={() => setCurrentView('tickets')}
+              type="button"
+              onClick={() => {
+                setSelectedTicketId(newTicketId)
+                setCurrentView('ticket-detail')
+              }}
               className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm"
+            >
+              View Ticket
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrentView('tickets')}
+              className="border border-gray-300 px-4 py-2 rounded hover:bg-gray-50 text-sm"
             >
               View All Tickets
             </button>
@@ -118,13 +143,16 @@ export default function CreateTicketPage({ currentUser, setCurrentView }) {
         <div className="bg-white border border-gray-200 rounded-lg p-6 mt-6">
           {fetchingDepts ? (
             <LoadingSpinner />
+          ) : deptError ? (
+            <p className="text-red-600 text-sm">{deptError}</p>
           ) : (
             <form onSubmit={handleSubmit}>
               <div className="mb-4">
-                <label className="text-sm font-medium text-slate-700">
+                <label htmlFor="ticket-title" className="text-sm font-medium text-slate-700">
                   Issue Title
                 </label>
                 <input
+                  id="ticket-title"
                   type="text"
                   required
                   value={title}
@@ -134,10 +162,11 @@ export default function CreateTicketPage({ currentUser, setCurrentView }) {
               </div>
 
               <div className="mb-4">
-                <label className="text-sm font-medium text-slate-700">
+                <label htmlFor="ticket-description" className="text-sm font-medium text-slate-700">
                   Description
                 </label>
                 <textarea
+                  id="ticket-description"
                   rows={4}
                   required
                   placeholder="Describe the issue in detail..."
@@ -148,8 +177,9 @@ export default function CreateTicketPage({ currentUser, setCurrentView }) {
               </div>
 
               <div className="mb-4">
-                <label className="text-sm font-medium text-slate-700">Priority</label>
+                <label htmlFor="ticket-priority" className="text-sm font-medium text-slate-700">Priority</label>
                 <select
+                  id="ticket-priority"
                   required
                   value={priority}
                   onChange={(e) => setPriority(e.target.value)}
@@ -163,10 +193,11 @@ export default function CreateTicketPage({ currentUser, setCurrentView }) {
               </div>
 
               <div className="mb-4">
-                <label className="text-sm font-medium text-slate-700">
+                <label htmlFor="ticket-department" className="text-sm font-medium text-slate-700">
                   Department
                 </label>
                 <select
+                  id="ticket-department"
                   required
                   value={departmentId}
                   onChange={(e) => setDepartmentId(e.target.value)}
