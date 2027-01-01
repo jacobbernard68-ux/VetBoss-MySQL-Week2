@@ -12,7 +12,10 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
   const [error, setError] = useState('')
 
   const [noteText, setNoteText] = useState('')
-  const [addedBy, setAddedBy] = useState(currentUser?.first_name || '')
+  const loggedInName = currentUser
+    ? `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim()
+    : ''
+  const [addedBy, setAddedBy] = useState(loggedInName)
   const [submitting, setSubmitting] = useState(false)
   const [noteError, setNoteError] = useState('')
   const [noteSuccess, setNoteSuccess] = useState('')
@@ -30,7 +33,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
           setTicket(null)
           setNotes([])
           setLogs([])
-          setError('Ticket not found.')
+          setError('Ticket not found')
           return
         }
         if (!ticketRes.ok) throw new Error('Failed to fetch ticket.')
@@ -138,7 +141,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
       ) : error ? (
         <p className="text-red-600 text-sm">{error}</p>
       ) : !ticket ? (
-        <p className="text-red-600 text-sm">Ticket not found.</p>
+        <p className="text-red-600 text-sm">Ticket not found</p>
       ) : (
         <>
           {/* SECTION 1 — Ticket Information */}

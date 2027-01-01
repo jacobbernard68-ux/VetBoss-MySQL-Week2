@@ -16,11 +16,11 @@ export default function TicketsPage({ currentUser, setCurrentView, setSelectedTi
       setError('')
       try {
         const response = await fetch(BASE_URL + '/tickets/details')
-        if (!response.ok) throw new Error('Failed to fetch tickets.')
+        if (!response.ok) throw new Error('Failed to load tickets')
         const data = await readJson(response)
         setTickets(Array.isArray(data) ? data : [])
       } catch (err) {
-        setError(err.message || 'Failed to load tickets.')
+        setError(err.message || 'Failed to load tickets')
       } finally {
         setLoading(false)
       }

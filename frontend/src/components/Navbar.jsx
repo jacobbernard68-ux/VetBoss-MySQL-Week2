@@ -4,21 +4,23 @@ export default function Navbar({ currentUser, setCurrentView, setCurrentUser }) 
     setCurrentView('login')
   }
 
+  const fullName = currentUser
+    ? `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim()
+    : ''
+
   return (
     <nav className="sticky top-0 z-50 bg-slate-900 min-h-16 flex flex-wrap items-center gap-2 px-4 py-2 sm:px-6 w-full">
-      <div className="flex items-center gap-3">
-        <span className="text-white font-bold text-lg">VetBoss</span>
-        <span className="text-slate-500">|</span>
-        <span className="text-slate-400 text-sm">Help Desk</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-white font-bold text-lg">VetBoss Helpdesk</span>
+        {currentUser && (
+          <>
+            <span className="text-slate-500">|</span>
+            <span className="text-white text-sm">{fullName}</span>
+          </>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2 sm:gap-4 ml-auto">
-        {currentUser && (
-          <span className="text-white text-sm">
-            {currentUser.first_name} {currentUser.last_name}
-          </span>
-        )}
-
         {currentUser && (
           <span
             className={`text-xs px-2 py-1 rounded ${

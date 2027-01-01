@@ -57,7 +57,7 @@ export default function LoginPage({ setCurrentView, setCurrentUser }) {
       <div className="bg-white rounded-lg border border-gray-200 p-8 w-full max-w-sm shadow-sm">
         <p className="text-4xl text-center">🖥️</p>
         <h1 className="text-xl font-bold text-slate-800 text-center mt-2">
-          VetBoss
+          VetBoss Helpdesk
         </h1>
         <p className="text-sm text-slate-500 text-center mb-6">Help Desk Portal</p>
 
