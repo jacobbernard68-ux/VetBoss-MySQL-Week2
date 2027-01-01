@@ -34,7 +34,7 @@ export default function DashboardPage({ currentUser, setCurrentView }) {
         const data = await readJson(response)
         if (!ignore) setTickets(Array.isArray(data) ? data : [])
       } catch (err) {
-        if (!ignore) setTicketsError(err.message || 'Failed to load dashboard data.')
+        if (!ignore) setTicketsError('Failed to fetch tickets.')
       } finally {
         if (!ignore) setTicketsLoading(false)
       }
@@ -49,7 +49,7 @@ export default function DashboardPage({ currentUser, setCurrentView }) {
         const data = await readJson(response)
         if (!ignore) setLogs(Array.isArray(data) ? data : [])
       } catch (err) {
-        if (!ignore) setLogsError(err.message || 'Failed to load dashboard data.')
+        if (!ignore) setLogsError('Failed to fetch activity logs.')
       } finally {
         if (!ignore) setLogsLoading(false)
       }

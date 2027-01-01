@@ -71,7 +71,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
         } catch (notesErr) {
           if (!ignore) {
             setNotes([])
-            setNotesError(notesErr.message || 'Failed to fetch notes.')
+            setNotesError('Failed to fetch notes.')
           }
         }
 
@@ -87,11 +87,11 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
         } catch (logsErr) {
           if (!ignore) {
             setLogs([])
-            setLogsError(logsErr.message || 'Failed to fetch activity logs.')
+            setLogsError('Failed to fetch activity logs.')
           }
         }
       } catch (err) {
-        if (!ignore) setError(err.message || 'Failed to load ticket details.')
+        if (!ignore) setError('Failed to load ticket')
       } finally {
         if (!ignore) setLoading(false)
       }
@@ -160,7 +160,7 @@ export default function TicketDetailPage({ selectedTicketId, currentUser, setCur
       setNoteText('')
       setNoteSuccess('Note added successfully!')
     } catch (err) {
-      setNoteError(err.message || 'Failed to add note.')
+      setNoteError('Failed to add note.')
     } finally {
       setSubmitting(false)
     }

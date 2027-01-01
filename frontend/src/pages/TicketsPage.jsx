@@ -29,7 +29,7 @@ export default function TicketsPage({ setCurrentView, setSelectedTicketId }) {
         if (!Array.isArray(data)) throw new Error('Failed to load tickets')
         if (!ignore) setTickets(data)
       } catch (err) {
-        if (!ignore) setError(err.message || 'Failed to load tickets')
+        if (!ignore) setError('Failed to load tickets')
       } finally {
         if (!ignore) setLoading(false)
       }

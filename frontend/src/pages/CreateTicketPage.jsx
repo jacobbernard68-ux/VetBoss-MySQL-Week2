@@ -27,7 +27,7 @@ export default function CreateTicketPage({ currentUser, setCurrentView, setSelec
         const data = await readJson(response)
         if (!ignore) setDepartments(Array.isArray(data) ? data : [])
       } catch (err) {
-        if (!ignore) setDeptError(err.message || 'Failed to load departments.')
+        if (!ignore) setDeptError('Failed to fetch departments.')
       } finally {
         if (!ignore) setFetchingDepts(false)
       }
@@ -84,7 +84,7 @@ export default function CreateTicketPage({ currentUser, setCurrentView, setSelec
       setPriority('medium')
       setDepartmentId('')
     } catch (err) {
-      setError(err.message || 'Failed to submit ticket.')
+      setError('Failed to submit ticket.')
     } finally {
       setLoading(false)
     }
