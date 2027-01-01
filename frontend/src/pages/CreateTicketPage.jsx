@@ -12,24 +12,32 @@ export default function CreateTicketPage({ currentUser, setCurrentView, setSelec
   const [fetchingDepts, setFetchingDepts] = useState(true)
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
+  const [deptError, setDeptError] = useState('')
   const [newTicketId, setNewTicketId] = useState(null)
 
   useEffect(() => {
+    let ignore = false
+
     async function fetchDepartments() {
       setFetchingDepts(true)
+      setDeptError('')
       try {
         const response = await fetch(BASE_URL + '/departments')
         if (!response.ok) throw new Error('Failed to fetch departments.')
         const data = await readJson(response)
-        setDepartments(Array.isArray(data) ? data : [])
+        if (!ignore) setDepartments(Array.isArray(data) ? data : [])
       } catch (err) {
-        setError(err.message || 'Failed to load departments.')
+        if (!ignore) setDeptError(err.message || 'Failed to load departments.')
       } finally {
-        setFetchingDepts(false)
+        if (!ignore) setFetchingDepts(false)
       }
     }
 
     fetchDepartments()
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   async function handleSubmit(e) {
@@ -37,6 +45,11 @@ export default function CreateTicketPage({ currentUser, setCurrentView, setSelec
 
     if (!title.trim() || !description.trim()) {
       setError('Title and description are required.')
+      return
+    }
+
+    if (!currentUser || !currentUser.id) {
+      setError('Failed to submit ticket.')
       return
     }
 
@@ -52,7 +65,7 @@ export default function CreateTicketPage({ currentUser, setCurrentView, setSelec
           description: description,
           priority: priority,
           status: 'open',
-          submitted_by: currentUser.id || 1,
+          submitted_by: currentUser.id,
           department_id: parseInt(departmentId),
         }),
       })
@@ -101,12 +114,14 @@ export default function CreateTicketPage({ currentUser, setCurrentView, setSelec
           <p className="text-slate-500 mt-1">Ticket ID: #{newTicketId}</p>
           <div className="flex flex-wrap gap-3 mt-6">
             <button
+              type="button"
               onClick={handleSubmitAnother}
               className="border border-gray-300 px-4 py-2 rounded hover:bg-gray-50 text-sm"
             >
               Submit Another Ticket
             </button>
             <button
+              type="button"
               onClick={() => {
                 setSelectedTicketId(newTicketId)
                 setCurrentView('ticket-detail')
@@ -116,6 +131,7 @@ export default function CreateTicketPage({ currentUser, setCurrentView, setSelec
               View Ticket
             </button>
             <button
+              type="button"
               onClick={() => setCurrentView('tickets')}
               className="border border-gray-300 px-4 py-2 rounded hover:bg-gray-50 text-sm"
             >
@@ -127,13 +143,16 @@ export default function CreateTicketPage({ currentUser, setCurrentView, setSelec
         <div className="bg-white border border-gray-200 rounded-lg p-6 mt-6">
           {fetchingDepts ? (
             <LoadingSpinner />
+          ) : deptError ? (
+            <p className="text-red-600 text-sm">{deptError}</p>
           ) : (
             <form onSubmit={handleSubmit}>
               <div className="mb-4">
-                <label className="text-sm font-medium text-slate-700">
+                <label htmlFor="ticket-title" className="text-sm font-medium text-slate-700">
                   Issue Title
                 </label>
                 <input
+                  id="ticket-title"
                   type="text"
                   required
                   value={title}
@@ -143,10 +162,11 @@ export default function CreateTicketPage({ currentUser, setCurrentView, setSelec
               </div>
 
               <div className="mb-4">
-                <label className="text-sm font-medium text-slate-700">
+                <label htmlFor="ticket-description" className="text-sm font-medium text-slate-700">
                   Description
                 </label>
                 <textarea
+                  id="ticket-description"
                   rows={4}
                   required
                   placeholder="Describe the issue in detail..."
@@ -157,8 +177,9 @@ export default function CreateTicketPage({ currentUser, setCurrentView, setSelec
               </div>
 
               <div className="mb-4">
-                <label className="text-sm font-medium text-slate-700">Priority</label>
+                <label htmlFor="ticket-priority" className="text-sm font-medium text-slate-700">Priority</label>
                 <select
+                  id="ticket-priority"
                   required
                   value={priority}
                   onChange={(e) => setPriority(e.target.value)}
@@ -172,10 +193,11 @@ export default function CreateTicketPage({ currentUser, setCurrentView, setSelec
               </div>
 
               <div className="mb-4">
-                <label className="text-sm font-medium text-slate-700">
+                <label htmlFor="ticket-department" className="text-sm font-medium text-slate-700">
                   Department
                 </label>
                 <select
+                  id="ticket-department"
                   required
                   value={departmentId}
                   onChange={(e) => setDepartmentId(e.target.value)}

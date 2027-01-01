@@ -38,11 +38,16 @@ export default function LoginPage({ setCurrentView, setCurrentUser }) {
         return
       }
 
+      if (!data.first_name || !data.last_name || !data.role || !data.user_id) {
+        setError('Login failed. Please try again.')
+        return
+      }
+
       setCurrentUser({
         first_name: data.first_name,
         last_name: data.last_name,
         role: data.role,
-        id: data.user_id || 1,
+        id: data.user_id,
       })
       setCurrentView('dashboard')
     } catch (err) {
@@ -62,18 +67,22 @@ export default function LoginPage({ setCurrentView, setCurrentUser }) {
         <p className="text-sm text-slate-500 text-center mb-6">Help Desk Portal</p>
 
         <form onSubmit={handleSubmit}>
-          <label className="text-sm font-medium text-slate-700">Email</label>
+          <label htmlFor="login-email" className="text-sm font-medium text-slate-700">Email</label>
           <input
+            id="login-email"
             type="email"
+            autoComplete="username"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500 mt-1 mb-4"
           />
 
-          <label className="text-sm font-medium text-slate-700">Password</label>
+          <label htmlFor="login-password" className="text-sm font-medium text-slate-700">Password</label>
           <input
+            id="login-password"
             type="password"
+            autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}

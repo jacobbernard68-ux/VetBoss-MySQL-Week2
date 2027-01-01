@@ -4,13 +4,21 @@ import LoadingSpinner from '../components/LoadingSpinner'
 import StatusBadge from '../components/StatusBadge'
 import PriorityBadge from '../components/PriorityBadge'
 
-export default function TicketsPage({ currentUser, setCurrentView, setSelectedTicketId }) {
+function formatDate(value) {
+  const date = new Date(value)
+  if (!value || Number.isNaN(date.getTime())) return '—'
+  return date.toLocaleDateString()
+}
+
+export default function TicketsPage({ setCurrentView, setSelectedTicketId }) {
   const [tickets, setTickets] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('all')
 
   useEffect(() => {
+    let ignore = false
+
     async function fetchTickets() {
       setLoading(true)
       setError('')
@@ -18,15 +26,20 @@ export default function TicketsPage({ currentUser, setCurrentView, setSelectedTi
         const response = await fetch(BASE_URL + '/tickets/details')
         if (!response.ok) throw new Error('Failed to load tickets')
         const data = await readJson(response)
-        setTickets(Array.isArray(data) ? data : [])
+        if (!Array.isArray(data)) throw new Error('Failed to load tickets')
+        if (!ignore) setTickets(data)
       } catch (err) {
-        setError(err.message || 'Failed to load tickets')
+        if (!ignore) setError(err.message || 'Failed to load tickets')
       } finally {
-        setLoading(false)
+        if (!ignore) setLoading(false)
       }
     }
 
     fetchTickets()
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   const filterOptions = [
@@ -67,6 +80,7 @@ export default function TicketsPage({ currentUser, setCurrentView, setSelectedTi
       <div className="flex gap-2 mb-4 flex-wrap">
         {filterOptions.map((opt) => (
           <button
+            type="button"
             key={opt.value}
             onClick={() => setFilter(opt.value)}
             className={
@@ -130,10 +144,11 @@ export default function TicketsPage({ currentUser, setCurrentView, setSelectedTi
                       {ticket.department || 'No department'}
                     </td>
                     <td className="px-4 py-3 text-sm text-slate-500">
-                      {new Date(ticket.created_at).toLocaleDateString()}
+                      {formatDate(ticket.created_at)}
                     </td>
                     <td className="px-4 py-3">
                       <button
+                        type="button"
                         onClick={() => handleViewDetails(ticket.ticket_id)}
                         className="text-blue-600 text-sm hover:underline cursor-pointer"
                       >

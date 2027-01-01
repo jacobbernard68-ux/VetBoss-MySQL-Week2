@@ -1,9 +1,4 @@
-export default function Navbar({ currentUser, setCurrentView, setCurrentUser }) {
-  function handleLogout() {
-    setCurrentUser(null)
-    setCurrentView('login')
-  }
-
+export default function Navbar({ currentUser, setCurrentView, onLogout }) {
   const fullName = currentUser
     ? `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim()
     : ''
@@ -34,18 +29,21 @@ export default function Navbar({ currentUser, setCurrentView, setCurrentUser }) 
         )}
 
         <button
+          type="button"
           onClick={() => setCurrentView('dashboard')}
           className="text-slate-300 hover:text-white text-sm px-3"
         >
           Dashboard
         </button>
         <button
+          type="button"
           onClick={() => setCurrentView('tickets')}
           className="text-slate-300 hover:text-white text-sm px-3"
         >
           All Tickets
         </button>
         <button
+          type="button"
           onClick={() => setCurrentView('create-ticket')}
           className="text-slate-300 hover:text-white text-sm px-3"
         >
@@ -53,7 +51,8 @@ export default function Navbar({ currentUser, setCurrentView, setCurrentUser }) 
         </button>
 
         <button
-          onClick={handleLogout}
+          type="button"
+          onClick={onLogout}
           className="border border-slate-500 text-slate-300 rounded px-3 py-1 text-sm hover:bg-slate-700"
         >
           Logout
